@@ -1,0 +1,20 @@
+### 1. Format Dosen: Ambil Inventory Player (Contoh: /inventory?id=1)
+GET http://127.0.0.1:3000/inventory?id=1
+
+### 2. Format Dosen: Filter Kartu SR (Contoh: /inventory?id=1&rarity=SR)
+GET http://127.0.0.1:3000/inventory?id=1&rarity=SR
+
+### 3. Format RESTful Standar: /api/v1/inventory/1
+GET http://127.0.0.1:3000/api/v1/inventory/1
+
+### 4. Format POST via Body JSON: { "id": 1, "rarity": "ALL" }
+POST http://127.0.0.1:3000/inventory
+Content-Type: application/json
+
+{
+  "id": 1,
+  "rarity": "ALL"
+}
+
+### 5. Uji Coba Error: ID tidak ditemukan (?id=999)
+GET http://127.0.0.1:3000/inventory?id=999

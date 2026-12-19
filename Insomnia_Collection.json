@@ -1,0 +1,79 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-10T01:17:00.000Z",
+  "__export_source": "insomnia.desktop.app",
+  "resources": [
+    {
+      "_id": "wrk_mmorpg_carddb",
+      "parentId": null,
+      "name": "MMORPG Card Game API",
+      "description": "Collection API untuk tugas MMORPG Card Game",
+      "scope": "collection",
+      "_type": "workspace"
+    },
+    {
+      "_id": "req_server_info",
+      "parentId": "wrk_mmorpg_carddb",
+      "name": "1. Cek Info Server",
+      "url": "http://127.0.0.1:3000",
+      "method": "GET",
+      "body": {},
+      "_type": "request"
+    },
+    {
+      "_id": "req_health_check",
+      "parentId": "wrk_mmorpg_carddb",
+      "name": "2. Health Check Server",
+      "url": "http://127.0.0.1:3000/api/v1/health",
+      "method": "GET",
+      "body": {},
+      "_type": "request"
+    },
+    {
+      "_id": "req_get_inventory",
+      "parentId": "wrk_mmorpg_carddb",
+      "name": "3. Get Inventory Player 1 (GET)",
+      "url": "http://127.0.0.1:3000/api/v1/inventory/1",
+      "method": "GET",
+      "body": {},
+      "_type": "request"
+    },
+    {
+      "_id": "req_get_inventory_ssr",
+      "parentId": "wrk_mmorpg_carddb",
+      "name": "4. Get Inventory Filter SSR (GET)",
+      "url": "http://127.0.0.1:3000/api/v1/inventory/1?rarity=SSR",
+      "method": "GET",
+      "body": {},
+      "_type": "request"
+    },
+    {
+      "_id": "req_post_inventory",
+      "parentId": "wrk_mmorpg_carddb",
+      "name": "5. Get Inventory (POST Body JSON)",
+      "url": "http://127.0.0.1:3000/api/v1/inventory",
+      "method": "POST",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"playerId\": 1,\n  \"rarity\": \"ALL\"\n}"
+      },
+      "_type": "request"
+    },
+    {
+      "_id": "req_get_error_player",
+      "parentId": "wrk_mmorpg_carddb",
+      "name": "6. Test Error Handling (Player 999)",
+      "url": "http://127.0.0.1:3000/api/v1/inventory/999",
+      "method": "GET",
+      "body": {},
+      "_type": "request"
+    }
+  ]
+}
