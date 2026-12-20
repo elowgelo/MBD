@@ -44,6 +44,58 @@ class InventoryController {
       next(error);
     }
   }
+
+  static parsePlayerAndCardIds(req) {
+    const playerId = parseInt(req.params.playerId || req.body.playerId || req.query.playerId, 10);
+    const cardId = parseInt(req.params.cardId || req.body.cardId || req.query.cardId, 10);
+
+    if (!playerId || isNaN(playerId) || !cardId || isNaN(cardId)) {
+      return null;
+    }
+    return { playerId, cardId };
+  }
+
+  static async getCardDetail(req, res, next) {
+    try {
+      const ids = InventoryController.parsePlayerAndCardIds(req);
+      if (!ids) {
+        return errorResponse(res, "Parameter 'playerId' dan 'cardId' harus berupa angka yang valid!", 400);
+      }
+
+      const detail = await InventoryService.getCardDetail(ids.playerId, ids.cardId);
+      return successResponse(res, `Berhasil mengambil detail kartu ID: ${ids.cardId}`, detail);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async dismantleCard(req, res, next) {
+    try {
+      const ids = InventoryController.parsePlayerAndCardIds(req);
+      if (!ids) {
+        return errorResponse(res, "Parameter 'playerId' dan 'cardId' harus berupa angka yang valid!", 400);
+      }
+
+      const result = await InventoryService.dismantleCard(ids.playerId, ids.cardId);
+      return successResponse(res, 'Kartu berhasil di-dismantle!', result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async deleteCard(req, res, next) {
+    try {
+      const ids = InventoryController.parsePlayerAndCardIds(req);
+      if (!ids) {
+        return errorResponse(res, "Parameter 'playerId' dan 'cardId' harus berupa angka yang valid!", 400);
+      }
+
+      const result = await InventoryService.deleteCard(ids.playerId, ids.cardId);
+      return successResponse(res, 'Kartu berhasil dihapus dari inventory!', result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = InventoryController;

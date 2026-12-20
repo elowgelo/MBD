@@ -46,41 +46,24 @@ JOIN players p ON gl.player_id = p.player_id
 JOIN cards c ON gl.card_id = c.card_id
 JOIN gacha_banner b ON gl.banner_id = b.banner_id;
 
-CREATE OR REPLACE VIEW v_player_profile_json AS
+CREATE OR REPLACE VIEW v_player_profile AS
 SELECT
-    p.player_id,
-    p.username,
-    JSON_OBJECT(
-        'player_id', p.player_id,
-        'username', p.username,
-        'wallet', JSON_OBJECT('gems', p.gems, 'shards', p.shards),
-        'last_discount_draw', p.last_discount_draw,
-        'total_combat_power', (
-            SELECT IFNULL(SUM(c.power), 0)
-            FROM player_cards pc
-            JOIN cards c ON pc.card_id = c.card_id
-            WHERE pc.player_id = p.player_id
-        ),
-        'inventory', (
-            SELECT IFNULL(
-                JSON_ARRAYAGG(
-                    JSON_OBJECT(
-                        'collection_id', pc.collection_id,
-                        'card_id', c.card_id,
-                        'card_name', c.name,
-                        'rarity', pc.rarity,
-                        'power', c.power,
-                        'obtained_at', DATE_FORMAT(pc.obtained_at, '%Y-%m-%d %H:%i:%s')
-                    )
-                ),
-                JSON_ARRAY()
-            )
-            FROM player_cards pc
-            JOIN cards c ON pc.card_id = c.card_id
-            WHERE pc.player_id = p.player_id
-        )
-    ) AS profile_json
-FROM players p;
+    player_id,
+    username,
+    gems,
+    shards,
+    last_discount_draw,
+    created_at
+FROM players;
+
+CREATE OR REPLACE VIEW v_cards AS
+SELECT
+    card_id,
+    name,
+    rarity,
+    power,
+    shard_refund
+FROM cards;
 
 CREATE OR REPLACE VIEW v_active_banners AS
 SELECT
@@ -224,7 +207,7 @@ BEGIN
         gems,
         shards,
         'Registrasi berhasil!' AS status_message
-    FROM players
+    FROM v_player_profile
     WHERE player_id = LAST_INSERT_ID();
 END $$
 
@@ -356,7 +339,7 @@ BEGIN
     START TRANSACTION;
 
     SELECT COUNT(*) INTO v_player_exists
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid
     FOR UPDATE;
 
@@ -377,7 +360,7 @@ BEGIN
         gems AS saldo_gems_terbaru,
         p_amount AS gems_ditambahkan,
         'Top-up gems berhasil!' AS status_message
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid;
 END $$
 
@@ -389,7 +372,7 @@ BEGIN
     DECLARE v_exists INT;
 
     SELECT COUNT(*) INTO v_exists
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid;
 
     IF v_exists = 0 THEN
@@ -402,7 +385,7 @@ BEGIN
         username,
         gems,
         shards
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid;
 END $$
 
@@ -414,7 +397,7 @@ BEGIN
     DECLARE v_exists INT;
 
     SELECT COUNT(*) INTO v_exists
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid;
 
     IF v_exists = 0 THEN
@@ -436,7 +419,7 @@ BEGIN
             WHERE player_id = p.player_id
         ) AS total_kartu_dimiliki,
         p.created_at AS tanggal_bergabung
-    FROM players p
+    FROM v_player_profile p
     WHERE p.player_id = p_pid;
 END $$
 
@@ -449,7 +432,7 @@ BEGIN
     DECLARE v_exists INT;
 
     SELECT COUNT(*) INTO v_exists
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid;
 
     IF v_exists = 0 THEN
@@ -607,7 +590,7 @@ BEGIN
     END IF;
 
     SELECT gems INTO v_player_gems
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid
     FOR UPDATE;
 
@@ -644,7 +627,7 @@ BEGIN
 
         SELECT card_id, name, rarity, shard_refund
         INTO v_card_id, v_card_name, v_card_rarity, v_shard_refund
-        FROM cards
+        FROM v_cards
         WHERE rarity = v_target_rarity
         ORDER BY RAND()
         LIMIT 1;
@@ -705,7 +688,7 @@ BEGIN
     DECLARE v_max_rows INT;
 
     SELECT COUNT(*) INTO v_exists
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid;
 
     IF v_exists = 0 THEN
@@ -799,7 +782,7 @@ BEGIN
     END IF;
 
     SELECT shards INTO v_player_shards
-    FROM players
+    FROM v_player_profile
     WHERE player_id = p_pid
     FOR UPDATE;
 
@@ -857,7 +840,7 @@ BEGIN
     END IF;
 
     SELECT shard_refund INTO v_shard_refund
-    FROM cards
+    FROM v_cards
     WHERE card_id = p_card_id;
 
     DELETE FROM player_cards 
@@ -895,7 +878,7 @@ BEGIN
         p.username,
         IFNULL(SUM(vc.power), 0) AS total_power,
         COUNT(vc.card_id) AS total_kartu
-    FROM players p
+    FROM v_player_profile p
     LEFT JOIN v_player_collection vc ON p.player_id = vc.player_id
     GROUP BY p.player_id, p.username
     ORDER BY total_power DESC, p.player_id ASC
