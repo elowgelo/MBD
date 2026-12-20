@@ -26,6 +26,26 @@ class ShopController {
       next(error);
     }
   }
+
+  static async updateItemStatus(req, res, next) {
+    try {
+      const shopId = parseInt(req.params.shopId, 10);
+      const isActiveRaw = req.body.isActive;
+
+      if (!shopId || isNaN(shopId)) {
+        return errorResponse(res, "Parameter 'shopId' harus berupa angka yang valid!", 400);
+      }
+
+      if (typeof isActiveRaw !== 'boolean') {
+        return errorResponse(res, "Parameter 'isActive' wajib berupa boolean (true/false)!", 400);
+      }
+
+      const result = await ShopService.updateItemStatus(shopId, isActiveRaw);
+      return successResponse(res, 'Status item toko berhasil diperbarui!', result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ShopController;

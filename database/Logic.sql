@@ -28,6 +28,15 @@ FROM shard_shop ss
 JOIN cards c ON ss.card_id = c.card_id
 WHERE ss.is_active = TRUE;
 
+CREATE OR REPLACE VIEW v_shard_shop AS
+SELECT
+    shop_id,
+    card_id,
+    shard_price,
+    stock_limit,
+    is_active
+FROM shard_shop;
+
 CREATE OR REPLACE VIEW v_gacha_history AS
 SELECT
     gl.log_id,
@@ -884,6 +893,59 @@ BEGIN
     ORDER BY total_power DESC, p.player_id ASC
     LIMIT v_max_rows;
 END $$
+
+DROP PROCEDURE IF EXISTS sp_active_shop $
+CREATE PROCEDURE sp_active_shop(
+    IN p_shop_id INT,
+    IN p_is_active BOOLEAN
+)
+BEGIN
+    DECLARE v_is_active BOOLEAN;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_is_active IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = '[ERR_INVALID_STATUS] Status aktif wajib diisi (TRUE/FALSE)!';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT is_active INTO v_is_active
+    FROM v_shard_shop
+    WHERE shop_id = p_shop_id
+    FOR UPDATE;
+
+    IF v_is_active IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = '[ERR_SHOP_NOT_FOUND] Item toko tidak ditemukan!';
+    END IF;
+
+    IF v_is_active = p_is_active THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = '[ERR_NO_CHANGE] Status item toko sudah sesuai dengan nilai tersebut!';
+    END IF;
+
+    UPDATE shard_shop
+    SET is_active = p_is_active
+    WHERE shop_id = p_shop_id;
+
+    COMMIT;
+
+    SELECT
+        shop_id,
+        card_id,
+        is_active AS active,
+        'Status item toko berhasil diperbarui!' AS status_message
+    FROM v_shard_shop
+    WHERE shop_id = p_shop_id;
+END $
+
+
 
 DELIMITER ;
 

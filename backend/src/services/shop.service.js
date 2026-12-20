@@ -13,6 +13,14 @@ class ShopService {
     );
     return results[0]?.[0] || null;
   }
+
+  static async updateItemStatus(shopId, isActive) {
+    const [results] = await pool.query(
+      'CALL sp_active_shop(?, ?)',
+      [shopId, Boolean(isActive)]
+    );
+    return results[0]?.[0] || null;
+  }
 }
 
 module.exports = ShopService;
